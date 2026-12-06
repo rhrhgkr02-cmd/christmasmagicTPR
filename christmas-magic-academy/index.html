@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Christmas Magic Academy - 몸동작으로 영어 주문을 외워 크리스마스를 구하는 마법학교" />
+  <link rel="icon" href="data:," />
+  <title>Christmas Magic Academy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="mode-none">
+  <audio id="bgm" src="audio/christmas-bgm.mp3" loop preload="auto"></audio>
+  <div class="bgm-ctrl" id="bgm-ctrl">
+    <button type="button" id="bgm-btn" class="bgm-btn" aria-label="배경음악 끄기">🔊</button>
+    <input type="range" id="bgm-vol" class="bgm-vol" min="0" max="1" step="0.05" value="0.35" aria-label="배경음악 볼륨">
+  </div>
+  <!-- 눈송이·마법 입자 효과 (클릭은 통과) -->
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <noscript><p class="noscript">이 게임은 JavaScript가 필요합니다. 브라우저에서 JavaScript를 켜 주세요.</p></noscript>
+
+  <!-- 도우미: 찻잔 캐릭터 (마우스로 클릭하면 말해요). 카메라 화면에는 들어가지 않는 UI입니다. -->
+  <div id="mascot-wrap" class="mascot-wrap">
+    <div id="m-bubble" class="m-bubble" role="status" aria-live="polite"></div>
+    <button id="mascot" class="mascot" data-mascot aria-label="도우미 찻잔. 클릭하면 말해요">
+      <img id="mascot-img" src="img/mascot-hello.png" alt="" draggable="false" />
+    </button>
+  </div>
+
+  <!-- 1. 인트로 -->
+  <section id="scr-intro" class="screen active">
+    <div class="intro-scene" aria-hidden="true">
+      <svg viewBox="0 0 1200 500" preserveAspectRatio="xMidYMax slice">
+        <path class="castle" d="M0 500 V330 H90 V280 H130 V330 H200 V240 H240 V150 L270 90 L300 150 V240 H340 V200 H380 V110 L410 50 L440 110 V200 H470 V330 H560 V260 H600 V200 H640 V130 L670 70 L700 130 V260 H760 V330 H840 V210 H880 V150 L910 100 L940 150 V210 H980 V330 H1060 V280 H1100 V330 H1200 V500 Z" />
+        <g class="castle-windows">
+          <rect x="262" y="210" width="10" height="16" /><rect x="388" y="150" width="10" height="16" />
+          <rect x="652" y="190" width="10" height="16" /><rect x="818" y="250" width="10" height="16" />
+          <rect x="918" y="170" width="10" height="16" /><rect x="1000" y="260" width="10" height="16" />
+        </g>
+      </svg>
+    </div>
+    <div class="intro-content">
+      <div class="logo">
+        <div class="logo-star" aria-hidden="true">✦</div>
+        <p class="logo-kicker">ENCHANTED WINTER ACADEMY</p>
+        <h1 class="logo-title">Christmas<br />Magic Academy</h1>
+        <div class="logo-rule" aria-hidden="true"></div>
+      </div>
+      <p class="welcome">크리스마스 마법학교에 오신 것을 환영합니다</p>
+      <p class="intro-sub">몸짓으로 영어 주문을 외워, 눈과 빛과 선물이 멈춘 크리스마스를 구해 주세요.</p>
+      <div class="intro-modes">
+        <button class="btn btn-ghost" data-mode="classroom">CLASSROOM MODE</button>
+        <button class="btn btn-ghost" data-mode="personal">PERSONAL MODE</button>
+      </div>
+      <button class="btn btn-gold btn-xl" data-go="scr-mode" data-primary>START YOUR ADVENTURE</button>
+    </div>
+  </section>
+
+  <!-- 2. 모드 선택 -->
+  <section id="scr-mode" class="screen">
+    <div class="screen-inner center-col">
+      <p class="kicker">CHOOSE YOUR PATH</p>
+      <h2 class="h-title">이용 모드를 선택하세요</h2>
+      <div class="mode-cards">
+        <button class="panel mode-card" data-mode="classroom">
+          <span class="mode-no">A</span>
+          <strong>CLASSROOM MODE</strong>
+          <span>교실 대형 화면에서 학생이 한 명씩 앞으로 나와 도전합니다. 로그인 없이 바로 시작해요.</span>
+        </button>
+        <button class="panel mode-card" data-mode="personal">
+          <span class="mode-no">B</span>
+          <strong>PERSONAL MODE</strong>
+          <span>노트북이나 태블릿으로 혼자 연습합니다. 진행 상황과 사진은 이 기기에만 저장돼요.</span>
+        </button>
+      </div>
+      <button class="btn btn-ghost" data-go="scr-intro">← 돌아가기</button>
+    </div>
+  </section>
+
+  <!-- 3. 마법학교 메인 -->
+  <section id="scr-hub" class="screen">
+    <div class="screen-inner">
+      <header class="top-bar">
+        <button class="btn btn-ghost btn-sm" data-go="scr-intro">처음 화면</button>
+        <span class="chip" id="hub-mode"></span>
+      </header>
+      <div class="panel hub-hero">
+        <p class="kicker">MAGIC ACADEMY · 본관</p>
+        <h2 class="h-title">멈춰 버린 크리스마스의 마법을 되살리세요</h2>
+        <p class="muted" id="hub-desc"></p>
+        <div class="progress"><div id="hub-bar"></div></div>
+        <p class="muted" id="hub-student"></p>
+        <p class="progress-label"><span id="hub-count">0</span> / 5 미션 완료 · 별 <span id="hub-stars">0</span>개 ✦</p>
+      </div>
+      <div id="hub-medals" class="medals"></div>
+      <div class="btn-row center">
+        <button class="btn btn-gold btn-xl" data-go="scr-missions">미션 선택</button>
+        <button class="btn" data-go="scr-students">학생 등록 · 선택</button>
+        <button class="btn hidden" id="btn-album" data-go="scr-gallery">사진 앨범</button>
+        <button class="btn" id="btn-ending" data-action="ending">마법의 문 열기</button>
+        <button class="btn btn-ghost hidden" id="btn-reset" data-action="reset-classroom">다음 학생 (초기화)</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3-1. 학생 등록 · 선택 -->
+  <section id="scr-students" class="screen">
+    <div class="screen-inner">
+      <header class="top-bar">
+        <button class="btn btn-ghost btn-sm" data-go="scr-hub">← 마법학교</button>
+        <span class="chip">STUDENTS</span>
+      </header>
+      <h2 class="h-title center-text">학생 등록</h2>
+      <p class="muted center-text">학생을 등록하고 '동작 등록'을 하면, 그 학생의 팔 움직임에 맞게 인식이 조정돼요.</p>
+      <div class="stu-add">
+        <input id="stu-name" class="stu-input" maxlength="12" placeholder="이름 (예: 민준)" />
+        <button class="btn btn-gold" id="stu-add">추가</button>
+      </div>
+      <div id="stu-list" class="stu-list"></div>
+    </div>
+  </section>
+
+  <!-- 3-2. 학생 동작 등록 (측정) -->
+  <section id="scr-calib" class="screen cam-mode">
+    <div class="cam-frame full">
+      <video id="k-video" class="cam-video" autoplay playsinline muted></video>
+      <div id="k-count" class="calib-count"></div>
+    </div>
+    <div class="hud-panel">
+      <p class="kicker" id="k-kicker">CALIBRATION · 동작 등록</p>
+      <h2 class="h-title small" id="k-title">동작 등록</h2>
+      <p class="calib-msg" id="k-msg"></p>
+      <div class="progress"><div id="k-bar" style="width:0;height:100%;background:var(--gold-2)"></div></div>
+    </div>
+    <div class="hud-bottom">
+      <button class="btn btn-ghost btn-sm" data-go="scr-students">← 학생</button>
+      <button class="btn btn-gold btn-sm" id="k-start">측정 시작</button>
+    </div>
+  </section>
+
+  <!-- 4. 미션 선택 -->
+  <section id="scr-missions" class="screen">
+    <div class="screen-inner">
+      <header class="top-bar">
+        <button class="btn btn-ghost btn-sm" data-go="scr-hub">← 마법학교</button>
+        <span class="chip">MISSIONS</span>
+      </header>
+      <h2 class="h-title center-text">오늘의 마법 미션</h2>
+      <div id="mission-list" class="mission-list"></div>
+    </div>
+  </section>
+
+  <!-- 5. 카메라 확인: 카메라 화면이 전체 화면, 버튼은 작게 -->
+  <section id="scr-camera" class="screen cam-mode">
+    <div class="cam-frame full" id="c-frame">
+      <video id="c-video" class="cam-video" autoplay playsinline muted></video>
+      <canvas id="c-overlay" class="cam-overlay"></canvas>
+      <div class="silhouette" aria-hidden="true"></div>
+      <div id="c-guide" class="guide"></div>
+      <div id="c-loading" class="cam-loading"><div class="cam-loading-box"><div class="spinner"></div><p class="cam-loading-title">마법 거울을 켜고 있어요</p><p class="cam-loading-sub">처음 한 번은 조금 오래 걸려요. 잠시만 기다려 주세요</p></div></div>
+    </div>
+    <div class="hud-panel">
+      <p class="kicker">CAMERA CHECK · 카메라 확인</p>
+      <h2 class="h-title small">마법의 거울을 준비하세요</h2>
+      <ul class="checklist">
+        <li id="chk-cam">카메라가 연결되어 있어요</li>
+        <li id="chk-body">상체(어깨)가 보이면 더 좋아요</li>
+        <li id="chk-hands">양손이 보이면 더 좋아요</li>
+      </ul>
+      <div class="live-panel">
+        <p class="kicker">LIVE · 동작 미리보기</p>
+        <ul id="live-list" class="live-list"></ul>
+      </div>
+      <div id="cam-error" class="notice hidden" role="alert"></div>
+    </div>
+    <div class="hud-bottom">
+      <button class="btn btn-ghost btn-sm" data-go="scr-missions">← 미션</button>
+      <button class="btn btn-sm" id="btn-cam-retry">카메라 다시 시도</button>
+      <button class="btn btn-ghost btn-sm" id="btn-cam-manual">카메라 없이 교사 진행</button>
+      <button class="btn btn-gold btn-sm" id="btn-cam-next" data-primary disabled>학습 시작 →</button>
+    </div>
+  </section>
+
+  <!-- 6. 영어 주문 학습 (STEP 1) -->
+  <section id="scr-learn" class="screen">
+    <div class="screen-inner">
+      <header class="top-bar">
+        <button class="btn btn-ghost btn-sm" data-go="scr-missions">← 미션 목록</button>
+        <span class="chip">STEP 1 · LEARN THE SPELL</span>
+      </header>
+      <div class="panel learn-head">
+        <p class="kicker" id="learn-no"></p>
+        <h2 class="h-title" id="learn-title"></h2>
+        <p class="situation" id="learn-situation"></p>
+      </div>
+      <div id="learn-notice" class="notice hidden"></div>
+      <div id="learn-spells" class="spell-cards"></div>
+      <p class="kicker center-text">KEY WORDS</p>
+      <div id="learn-words" class="word-chips"></div>
+      <div class="btn-row center">
+        <button class="btn btn-ghost btn-sm" id="learn-replay">주문 전체 다시 듣기 (R)</button>
+        <button class="btn btn-gold" id="learn-go" data-primary>STEP 2 · 연습 시작 →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. 실시간 모션인식 게임: 카메라 전체 화면, 글자와 버튼은 작게 -->
+  <section id="scr-game" class="screen cam-mode">
+    <div class="cam-frame full" id="g-frame">
+      <div id="g-loading" class="cam-loading hidden"><div class="cam-loading-box"><div class="spinner"></div><p class="cam-loading-title">미션 준비 중</p><p class="cam-loading-sub">카메라와 동작 인식을 켜고 있어요. 잠시만 기다려 주세요</p></div></div>
+      <video id="g-video" class="cam-video" autoplay playsinline muted></video>
+      <canvas id="g-overlay" class="cam-overlay"></canvas>
+      <img id="g-demo" class="scene-pip demo-pose hidden" alt="따라 할 동작" />
+      <div class="silhouette" aria-hidden="true"></div>
+      <div id="g-guide" class="guide"></div>
+    </div>
+    <div class="hud-panel game-hud">
+      <div class="hud-row">
+        <span class="chip">STEP <b id="g-step">1</b> / <b id="g-steps">3</b></span>
+        <span class="game-title" id="g-mission-title"></span>
+      </div>
+      <p class="kicker" id="g-kicker">STEP 2 · PRACTICE MAGIC</p>
+      <p class="spell-en" id="g-en"></p>
+      <p class="spell-ko" id="g-ko"></p>
+      <p class="gesture-line" id="g-gesture"></p>
+      <div class="meter" aria-hidden="true"><div id="g-meter"></div></div>
+      <p class="feedback" id="g-feedback" role="status" aria-live="polite"></p>
+    </div>
+    <svg id="scene" class="scene-pip" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#0b1530" />
+          <stop offset="1" stop-color="#1c2f5e" />
+        </linearGradient>
+        <radialGradient id="g-glow">
+          <stop offset="0" stop-color="#ffe9a8" stop-opacity="0.9" />
+          <stop offset="1" stop-color="#ffe9a8" stop-opacity="0" />
+        </radialGradient>
+        <filter id="f-glow" x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="4" result="b" />
+          <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+        </filter>
+      </defs>
+
+      <!-- 1. 눈의 마법: 눈 내린 마을 -->
+      <g class="sc" data-scene="snow" data-step="0">
+        <rect width="400" height="300" fill="url(#sky)" />
+        <circle cx="330" cy="60" r="20" fill="#f3e6b8" opacity="0.85" />
+        <path d="M10 210 L50 160 L90 210 Z M70 210 V186 H100 V210 Z M120 205 L165 150 L210 205 Z M250 210 L290 165 L330 210 Z M300 205 L345 155 L390 205 Z" fill="#0b1530" stroke="#2b3f70" stroke-width="2" />
+        <g class="windows">
+          <rect x="60" y="190" width="8" height="10" /><rect x="150" y="185" width="8" height="10" />
+          <rect x="268" y="190" width="8" height="10" /><rect x="318" y="186" width="8" height="10" />
+        </g>
+        <path class="snow-ground" d="M0 250 Q200 232 400 250 V300 H0 Z" fill="#eef4ff" />
+      </g>
+
+      <!-- 2. 루돌프의 마법: 빨간 코 -->
+      <g class="sc" data-scene="rudolph" data-step="0">
+        <rect width="400" height="300" fill="url(#sky)" />
+        <g class="head">
+          <path class="antler" d="M140 100 Q128 62 100 50 M140 100 Q142 70 122 58 M260 100 Q272 62 300 50 M260 100 Q258 70 278 58" stroke="#c9a46a" stroke-width="6" fill="none" stroke-linecap="round" />
+          <ellipse cx="200" cy="165" rx="80" ry="70" fill="#9a6a3c" />
+          <ellipse cx="200" cy="190" rx="46" ry="32" fill="#c9a07a" />
+          <circle cx="170" cy="148" r="9" fill="#1a1020" /><circle cx="230" cy="148" r="9" fill="#1a1020" />
+          <circle cx="173" cy="145" r="3" fill="#fff" /><circle cx="233" cy="145" r="3" fill="#fff" />
+          <path d="M180 212 Q200 224 220 212" stroke="#3a1d12" stroke-width="3" fill="none" stroke-linecap="round" />
+          <circle id="nose" class="nose" cx="200" cy="182" r="15" fill="#e0241b" />
+          <path class="collar" d="M140 232 Q200 252 260 232" stroke="#b3202a" stroke-width="10" fill="none" stroke-linecap="round" />
+          <circle class="bell" cx="200" cy="256" r="8" fill="#dfe6ee" />
+        </g>
+      </g>
+
+      <!-- 3. 선물의 마법: 떠오르는 선물 -->
+      <g class="sc" data-scene="gifts" data-step="0">
+        <rect width="400" height="300" fill="url(#sky)" />
+        <ellipse class="pad" cx="340" cy="262" rx="50" ry="12" fill="#d8b35b" opacity="0.4" />
+        <path d="M0 262 Q200 248 400 262 V300 H0 Z" fill="#1b2a4a" />
+        <g id="gift-group">
+          <g class="gift"><rect x="165" y="200" width="56" height="48" rx="4" fill="#7a1f2e" /><rect x="190" y="200" width="7" height="48" fill="#d8b35b" /><rect x="165" y="220" width="56" height="6" fill="#d8b35b" /></g>
+          <g class="gift"><rect x="228" y="212" width="44" height="36" rx="4" fill="#1f5c46" /><rect x="247" y="212" width="6" height="36" fill="#f3d88f" /></g>
+          <g class="gift"><rect x="186" y="164" width="36" height="34" rx="4" fill="#d8b35b" /><rect x="201" y="164" width="5" height="34" fill="#7a1f2e" /></g>
+        </g>
+      </g>
+
+      <!-- 4. 크리스마스트리의 마법: 조명 -->
+      <g class="sc" data-scene="tree" data-step="0">
+        <rect width="400" height="300" fill="url(#sky)" />
+        <polygon class="star" points="200,18 206,36 225,36 210,47 216,66 200,55 184,66 190,47 175,36 194,36" fill="#ffe08a" />
+        <path d="M200 60 L262 185 H232 L285 252 H115 L168 185 H138 Z" fill="#0f3d2c" stroke="#1d5a40" stroke-width="2" />
+        <rect x="190" y="252" width="20" height="26" fill="#5a3b22" />
+        <g class="bulbs">
+          <circle class="bulb" cx="200" cy="110" r="5" /><circle class="bulb" cx="180" cy="142" r="5" /><circle class="bulb" cx="222" cy="142" r="5" /><circle class="bulb" cx="200" cy="170" r="5" />
+          <circle class="bulb" cx="160" cy="204" r="5" /><circle class="bulb" cx="240" cy="204" r="5" /><circle class="bulb" cx="200" cy="200" r="5" /><circle class="bulb" cx="142" cy="236" r="5" />
+          <circle class="bulb" cx="180" cy="236" r="5" /><circle class="bulb" cx="220" cy="236" r="5" /><circle class="bulb" cx="258" cy="236" r="5" /><circle class="bulb" cx="200" cy="222" r="5" />
+        </g>
+      </g>
+
+      <!-- 5. 마지막 마법: 마법의 문 -->
+      <g class="sc" data-scene="final" data-step="0">
+        <rect width="400" height="300" fill="url(#sky)" />
+        <circle class="beam" cx="200" cy="170" r="130" fill="url(#g-glow)" />
+        <rect x="128" y="90" width="144" height="190" rx="72" fill="#131d3d" stroke="#d8b35b" stroke-width="4" />
+        <rect class="inner-light" x="144" y="106" width="112" height="174" rx="60" fill="#ffd27a" />
+        <rect class="door door-l" x="144" y="106" width="56" height="174" fill="#2a4a7a" />
+        <rect class="door door-r" x="200" y="106" width="56" height="174" fill="#2a4a7a" />
+        <g class="wall-lights">
+          <circle cx="100" cy="150" r="4" /><circle cx="300" cy="150" r="4" /><circle cx="100" cy="210" r="4" /><circle cx="300" cy="210" r="4" />
+        </g>
+      </g>
+    </svg>
+    <div class="hud-bottom">
+      <button class="btn btn-ghost btn-sm" data-action="back-learn">← 돌아가기</button>
+      <button class="btn btn-sm" id="g-replay">다시 듣기 (R)</button>
+      <button class="btn btn-sm" id="g-hint">힌트 (H)</button>
+      <button class="btn btn-gold btn-sm hidden" id="g-next">다음 →</button>
+      <button class="btn btn-ghost btn-sm hidden" id="g-manual">수동 통과 (Enter)</button>
+    </div>
+  </section>
+
+  <!-- 8. 포토 찬스: 성공 후 5초 안에 포즈 → 자동 촬영 -->
+  <section id="scr-photo" class="screen cam-mode">
+    <div class="cam-frame full" id="p-frame">
+      <video id="p-video" class="cam-video" autoplay playsinline muted></video>
+      <canvas id="p-overlay" class="cam-overlay"></canvas>
+      <div id="p-count" class="count hidden">10</div>
+      <div id="p-flash" class="flash"></div>
+      <img id="p-preview" class="preview hidden" alt="방금 찍은 사진" />
+      <div id="p-guide" class="guide"></div>
+    </div>
+    <div class="hud-panel">
+      <p class="kicker">✦ MISSION COMPLETE · 포토 찬스</p>
+      <h2 class="h-title small" id="p-title"></h2>
+      <p class="stars-line" id="p-stars"></p>
+      <p class="feedback" id="p-status" role="status" aria-live="polite"></p>
+      <p class="muted small">10초 뒤에 자동으로 찰칵! 멋진 포즈를 취해 보세요. 미션 동작을 하면 마법 장식이 붙어요.</p>
+    </div>
+    <div class="hud-bottom">
+      <button class="btn btn-ghost btn-sm" data-action="to-missions">미션 목록으로</button>
+      <button class="btn btn-sm hidden" id="p-retake" data-action="retake">다시 찍기</button>
+      <button class="btn btn-gold btn-sm" id="p-next" data-action="next-mission" data-primary>다음 미션 →</button>
+    </div>
+  </section>
+
+  <!-- 8-1. 미션 클리어 엔딩 카드 -->
+  <section id="scr-clear" class="screen cam-mode clear-screen">
+    <div class="cam-frame full" id="cl-frame">
+      <video id="cl-video" class="cl-video" autoplay playsinline muted></video>
+      <canvas id="cl-stage" class="cam-overlay"></canvas>
+      <div id="clear-bubble" class="speech-bubble">
+        <p id="clear-msg" class="bubble-title"></p>
+        <p class="bubble-sub">난 꼬마 마법사로 한걸음 더 나아갔어.</p>
+      </div>
+      <p id="clear-stars" class="clear-stars"></p>
+    </div>
+    <div class="hud-bottom">
+      <button class="btn btn-gold btn-xl" data-action="to-photo" data-primary>포토 찬스 →</button>
+    </div>
+  </section>
+
+  <!-- 9. 마법의 문 → 선물 -->
+  <section id="scr-door" class="screen door-screen">
+    <div class="door-wrap">
+      <svg viewBox="0 0 400 300" class="door-svg" aria-hidden="true">
+        <defs>
+          <radialGradient id="door-glow"><stop offset="0" stop-color="#fff1c0" /><stop offset="1" stop-color="#ffd27a" stop-opacity="0" /></radialGradient>
+        </defs>
+        <rect width="400" height="300" fill="#0b1530" />
+        <path d="M0 300 V120 Q200 -20 400 120 V300 Z" fill="#131d3d" />
+        <rect x="110" y="70" width="180" height="230" rx="90" fill="#0a1226" stroke="#d8b35b" stroke-width="5" />
+        <rect class="door-light" x="122" y="82" width="156" height="218" rx="80" fill="url(#door-glow)" />
+        <g transform="translate(200 210)"><g class="gift">
+          <rect x="-34" y="-30" width="68" height="60" rx="6" fill="#7a1f2e" />
+          <rect x="-5" y="-30" width="10" height="60" fill="#d8b35b" />
+          <rect x="-34" y="-6" width="68" height="10" fill="#d8b35b" />
+          <path d="M-4 -30 Q-22 -52 -6 -48 Q0 -42 0 -30 Q6 -48 22 -48 Q10 -30 4 -30 Z" fill="#f3d88f" />
+        </g></g>
+        <rect class="door door-l" x="122" y="82" width="78" height="218" rx="6" fill="#2a4a7a" />
+        <rect class="door door-r" x="200" y="82" width="78" height="218" rx="6" fill="#2a4a7a" />
+      </svg>
+    </div>
+    <div class="screen-inner center-col door-text">
+      <p class="kicker">THE MAGIC DOOR</p>
+      <h2 class="h-title">모든 마법을 되살렸어요!</h2>
+      <p class="muted" id="door-desc">마법의 문 너머에서 빛나는 선물이 기다리고 있어요.</p>
+      <div class="gift-boxes hidden" id="gift-boxes" role="group" aria-label="선물 상자 중 하나를 골라 여세요">
+        <button class="gift-box" data-box="1"><img src="img/fx/gift-red.png" alt="빨간 선물 상자"></button>
+        <button class="gift-box" data-box="2"><img src="img/fx/gift-blue.png" alt="파란 선물 상자"></button>
+        <button class="gift-box" data-box="3"><img src="img/fx/gift-green.png" alt="초록 선물 상자"></button>
+        <button class="gift-box" data-box="4"><img src="img/fx/gift-yellow.png" alt="노란 선물 상자"></button>
+      </div>
+    </div>
+    <div class="reveal hidden" id="reveal">
+      <img id="reveal-pic" src="img/ending-final.jpg" alt="크리스마스를 구한 마법사들">
+      <p class="reveal-title">짜잔!</p>
+      <p class="reveal-msg">크리스마스를 구했어요!</p>
+      <button class="btn btn-gold btn-xl" data-action="open-gift" data-primary>선물 보관함 열기 →</button>
+    </div>
+  </section>
+
+  <!-- 10. 선물 상자 속 사진 앨범 -->
+  <section id="scr-gallery" class="screen">
+    <div class="screen-inner">
+      <header class="top-bar">
+        <button class="btn btn-ghost btn-sm" data-go="scr-hub">← 마법학교</button>
+        <span class="chip">PHOTO ALBUM</span>
+      </header>
+      <h2 class="h-title center-text">선물 상자 속 마법 사진</h2>
+      <p class="muted center-text" id="gallery-desc"></p>
+      <div id="gallery" class="gallery"></div>
+      <div class="btn-row center">
+        <button class="btn btn-gold btn-xl" data-action="ending">엔딩 보기</button>
+        <button class="btn btn-ghost" data-go="scr-hub">마법학교로</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11. 최종 크리스마스 구출 -->
+  <section id="scr-final" class="screen final">
+    <div class="final-light" aria-hidden="true"></div>
+    <div class="screen-inner center-col">
+      <p class="kicker">YOU SAVED CHRISTMAS</p>
+      <h1 class="final-title">YOU SAVED CHRISTMAS!</h1>
+      <p class="final-sub">Congratulations, Little Wizard!</p>
+      <p class="rank" id="final-rank"></p>
+      <ul class="final-list" id="final-list"></ul>
+      <p class="stars-line" id="final-stars"></p>
+      <div class="btn-row center">
+        <button class="btn btn-gold" data-go="scr-gallery">사진 앨범 보기</button>
+        <button class="btn btn-ghost" data-go="scr-hub">마법학교로</button>
+        <button class="btn btn-ghost" data-go="scr-intro">처음으로</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 스크립트: 순서 중요 -->
+  <script src="js/config.js"></script>
+  <script src="js/speech.js"></script>
+  <script src="js/effects.js"></script>
+  <script src="js/gestures.js"></script>
+  <script src="js/hand.js"></script>
+  <script src="js/pose.js"></script>
+  <script src="js/scene.js"></script>
+  <script src="js/assets.js"></script>
+  <script src="js/magic.js"></script>
+  <script src="js/students.js"></script>
+  <script src="js/bgm.js"></script>
+  <script src="js/ending.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
